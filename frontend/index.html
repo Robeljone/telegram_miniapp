@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Catalog</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-logo">TG</div>
+        <div>
+          <div style="font-weight:700;">Telegram Mini App</div>
+          <div style="color:var(--muted);font-size:0.95rem;">Browse products and manage your account</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <button class="primary button" onclick="window.location.href='telegram-login.html'">Login with Telegram</button>
+        <button class="secondary button" onclick="window.location.href='vendor-login.html'">Vendor Login</button>
+        <button class="secondary button" onclick="window.location.href='cart.html'">Cart (<span id="cartCount">0</span>)</button>
+        <button class="secondary button" onclick="toggleTheme()">Toggle Theme</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px;">
+        <div>
+          <h1 style="margin:0 0 10px;">Product Catalog</h1>
+          <p style="margin:0; color:var(--muted);">Discover amazing products from trusted vendors.</p>
+        </div>
+        <input type="search" placeholder="Search products" style="max-width:320px;" id="searchInput">
+      </div>
+      <div style="margin-top:20px; display:flex; gap:12px; flex-wrap:wrap;">
+        <button class="category-btn active" data-category="all">All</button>
+        <button class="category-btn" data-category="electronics">Electronics</button>
+        <button class="category-btn" data-category="fashion">Fashion</button>
+        <button class="category-btn" data-category="home">Home</button>
+        <button class="category-btn" data-category="health">Health</button>
+        <button class="category-btn" data-category="audio">Audio</button>
+      </div>
+    </div>
+
+    <div class="product-list" id="productList">
+      <!-- Products will be loaded here -->
+    </div>
+  </div>
+
+  <script>
+    const theme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+
+    let allProducts = [];
+    let currentCategory = 'all';
+    let searchQuery = '';
+    let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+    // Initialize cart count on page load
+  
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    }
+
+    function updateCartCount() {
+      const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+      document.getElementById('cartCount').textContent = totalItems;
+
+      // Update footer cart badge
+      const footerBadge = document.getElementById('footerCartCount');
+      if (totalItems > 0) {
+        footerBadge.textContent = totalItems;
+        footerBadge.classList.add('show');
+      } else {
+        footerBadge.classList.remove('show');
+      }
+    }
+
+    function addToCart(productId) {
+      const product = allProducts.find(p => p.id == productId);
+      if (product) {
+        const existingItem = cart.find(item => item.id == productId);
+        if (existingItem) {
+          // Product already in cart, show different message
+          showSuccessMessage('Product already in cart!');
+        } else {
+          cart.push({ ...product, quantity: 1 });
+          localStorage.setItem('cart', JSON.stringify(cart));
+        // 
+          showSuccessMessage('Added to cart!');
+        }
+      }
+    }
+
+    function showSuccessMessage(message) {
+      // Remove existing message if any
+      const existing = document.querySelector('.success-toast');
+      if (existing) existing.remove();
+
+      // Create success message
+      const toast = document.createElement('div');
+      toast.className = 'success-toast';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+
+      // Show and hide after 2 seconds
+      setTimeout(() => toast.classList.add('show'), 10);
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+      }, 2000);
+    }
+
+    function filterProducts() {
+      let filtered = allProducts;
+
+      if (currentCategory !== 'all') {
+        filtered = filtered.filter(p => p.category === currentCategory);
+      }
+
+      if (searchQuery) {
+        filtered = filtered.filter(p =>
+          p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.description.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      }
+
+      renderProducts(filtered);
+    }
+
+    function renderProducts(products) {
+      const container = document.getElementById('productList');
+      if (!products.length) {
+        container.innerHTML = '<p style="margin:0;color:var(--muted);">No products match your search.</p>';
+        return;
+      }
+      container.innerHTML = products.map(p => `
+        <div class="product-card">
+          <div style="display:flex; justify-content:space-between; gap:16px; align-items:flex-start;">
+            <div>
+              <h3>${p.title}</h3>
+              <p>${p.description || 'No description provided.'}</p>
+            </div>
+            <div class="product-tag">$${Number(p.price).toFixed(2)}</div>
+          </div>
+          <div class="product-meta">
+            <span>Category: ${p.category || 'General'}</span>
+            <span>${new Date(p.created_at || Date.now()).toLocaleDateString()}</span>
+          </div>
+          <div style="margin-top:16px;">
+            <button class="primary" onclick="addToCart(${p.id})">Add to Cart</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Load public products
+    fetch('http://localhost:3000/api/products/public')
+      .then(res => res.json())
+      .then(products => {
+        allProducts = products;
+        console.log(allProducts)
+        renderProducts(products);
+      
+      })
+      .catch(() => {
+        document.getElementById('productList').innerHTML = '<p style="margin:0;color:var(--danger);">Failed to load products.</p>';
+      });
+
+    // Category buttons
+    document.querySelectorAll('.category-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCategory = btn.dataset.category;
+        filterProducts();
+      });
+    });
+
+    function buyNow(productId) {
+      window.location.href = `checkout.html?product=${productId}`;
+    }
+  </script>
+
+  <!-- Footer Navigation -->
+  <footer class="footer-nav">
+    <div class="footer-nav-container">
+      <a href="index.html" class="footer-nav-item active">
+        <div class="footer-nav-icon">🏠</div>
+        <span>Home</span>
+      </a>
+      <a href="cart.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🛒</div>
+        <span>Cart</span>
+        <div class="cart-badge" id="footerCartCount">0</div>
+      </a>
+      <a href="customer.html" class="footer-nav-item">
+        <div class="footer-nav-icon">👤</div>
+        <span>Profile</span>
+      </a>
+      <a href="vendor-login.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏪</div>
+        <span>Sell</span>
+      </a>
+    </div>
+  </footer>
+</body>
+</html>

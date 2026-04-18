@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>Checkout</h1>
+        <p>Complete your purchase securely.</p>
+      </div>
+      <button class="secondary button" onclick="window.location.href='index.html'">Back to Catalog</button>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+         <h2>Order Summary</h2>
+        <div id="orderSummary">
+          <!-- Cart items will be loaded here -->
+        <h2>Shipping Information</h2>
+        <div class="form-grid">
+          <div class="input-group">
+            <label for="name">Full Name</label>
+            <input id="name" placeholder="John Doe">
+          </div>
+          <div class="input-group">
+            <label for="phone">Phone</label>
+            <input id="phone" type="text" placeholder="0978119827">
+          </div>
+          <div class="input-group">
+            <label for="phone">Address</label>
+            <input id="email" type="text" placeholder="Address Information">
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="card">
+      <h2>Payment Information</h2>
+      <p>Select your preferred payment method:</p>
+      <div style="display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top:20px;">
+        <div class="payment-card" onclick="selectPayment('chapa')">
+          <div class="payment-logo">💳 Chapa</div>
+          <p>Mobile money payment</p>
+        </div>
+        <div class="payment-card" onclick="selectPayment('telebirr')">
+          <div class="payment-logo">📱 TeleBirr</div>
+          <p>Telecom payment service</p>
+        </div>
+      </div>
+      <input type="hidden" id="selectedPayment">
+
+      <div style="margin-top: 24px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+        <p class="alert" style="margin:0; flex:1 1 320px;">Secure payment processing with Ethiopian mobile money services.</p>
+        <button class="primary" onclick="processOrder()">Complete Order</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const theme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+
+    let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+    function updateCartBadge() {
+      const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const footerBadge = document.getElementById('footerCartCount');
+      if (footerBadge) {
+        if (totalItems > 0) {
+          footerBadge.textContent = totalItems;
+          footerBadge.classList.add('show');
+        } else {
+          footerBadge.classList.remove('show');
+        }
+      }
+    }
+
+    async function validateCartProducts() {
+      try {
+        const res = await fetch('http://localhost:3000/api/products/public');
+        const availableProducts = await res.json();
+
+        // Filter cart to only include products that still exist and match current data
+        const validCart = cart.filter(cartItem => {
+          const availableProduct = availableProducts.find(p => p.id == cartItem.id);
+          return availableProduct && availableProduct.title === cartItem.title;
+        }).map(cartItem => {
+          const availableProduct = availableProducts.find(p => p.id == cartItem.id);
+          // Update price and details to current values
+          return {
+            ...cartItem,
+            price: availableProduct.price,
+            title: availableProduct.title,
+            description: availableProduct.description
+          };
+        });
+
+        return validCart;
+      } catch (error) {
+        console.error('Failed to validate cart products:', error);
+        return cart; // Return original cart if validation fails
+      }
+    }
+
+    if (!cart.length) {
+      document.body.innerHTML = '<div class="page-shell"><p>No items in cart. <a href="index.html">Go back</a></p></div>';
+    } else {
+      // Check if products still exist
+      validateCartProducts().then(validCart => {
+        cart = validCart;
+        localStorage.setItem('cart', JSON.stringify(cart));
+        updateCartBadge();
+
+        if (!cart.length) {
+          document.body.innerHTML = '<div class="page-shell"><p>Some items in your cart are no longer available. <a href="index.html">Continue shopping</a></p></div>';
+          return;
+        }
+
+        // Render cart summary
+        const total = cart.reduce((sum, item) => sum + (Number(item.price) * item.quantity), 0);
+        const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+        document.getElementById('orderSummary').innerHTML = `
+          ${cart.map(item => `
+            <div class="product-card" style="margin:0 0 16px;">
+              <div style="display:flex; justify-content:space-between; gap:16px; align-items:flex-start;">
+                <div>
+                  <h4>${item.title}</h4>
+                  <p>${item.description || 'No description.'}</p>
+                  <p style="color:var(--muted); font-size:0.9rem; margin:4px 0 0;">Quantity: ${item.quantity} × $${Number(item.price).toFixed(2)}</p>
+                </div>
+                <div class="product-tag">$${(Number(item.price) * item.quantity).toFixed(2)}</div>
+              </div>
+            </div>
+          `).join('')}
+          <div style="border-top:1px solid var(--border); padding-top:16px; margin-top:16px;">
+            <strong>Total: $${total.toFixed(2)} (${totalItems} item${totalItems > 1 ? 's' : ''})</strong>
+          </div>
+        `;
+      });
+    }
+
+    function selectPayment(method) {
+      // Remove selected class from all
+      document.querySelectorAll('.payment-card').forEach(card => card.classList.remove('selected'));
+      // Add to clicked
+      event.currentTarget.classList.add('selected');
+      document.getElementById('selectedPayment').value = method;
+    }
+
+    function processOrder() {
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const address = document.getElementById('address').value.trim();
+      const city = document.getElementById('city').value.trim();
+      const zip = document.getElementById('zip').value.trim();
+      const country = document.getElementById('country').value.trim();
+      const paymentMethod = document.getElementById('selectedPayment').value;
+
+      if (!name || !email || !address || !city || !zip || !country || !paymentMethod) {
+        // Show validation error
+        const errorMsg = document.createElement('div');
+        errorMsg.className = 'alert danger';
+        errorMsg.style.marginTop = '16px';
+        errorMsg.textContent = 'Please fill in all required fields and select a payment method.';
+        document.querySelector('.page-shell').appendChild(errorMsg);
+        return;
+      }
+
+      const orderData = {
+        cart: cart,
+        shipping: { name, email, address, city, zip, country },
+        payment: { method: paymentMethod, phone: 'placeholder' } // In real app, get from user
+      };
+
+      fetch('http://localhost:3000/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(orderData)
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          // Clear cart
+          localStorage.removeItem('cart');
+          // Show success message
+          document.body.innerHTML = `
+            <div class="page-shell">
+              <div class="card" style="text-align:center; max-width:500px; margin:0 auto;">
+                <div style="color:var(--success); font-size:3rem; margin-bottom:16px;">✓</div>
+                <h2>Order Placed Successfully!</h2>
+                <p>Your order has been processed. Order ID: <strong>${data.orderId}</strong></p>
+                <p>You will be redirected to the home page shortly...</p>
+                <button class="primary" onclick="window.location.href='index.html'">Continue Shopping</button>
+              </div>
+            </div>
+          `;
+          // Auto redirect after 3 seconds
+          setTimeout(() => window.location.href = 'index.html', 3000);
+        } else {
+          // Show error message
+          const errorMsg = document.createElement('div');
+          errorMsg.className = 'alert danger';
+          errorMsg.style.marginTop = '16px';
+          errorMsg.textContent = 'Order failed: ' + (data.error || 'Unknown error');
+          document.querySelector('.page-shell').appendChild(errorMsg);
+        }
+      })
+      .catch(() => {
+        // Show error message
+        const errorMsg = document.createElement('div');
+        errorMsg.className = 'alert danger';
+        errorMsg.style.marginTop = '16px';
+        errorMsg.textContent = 'Failed to process order. Please try again.';
+        document.querySelector('.page-shell').appendChild(errorMsg);
+      });
+    }
+  </script>
+
+  <!-- Footer Navigation -->
+  <footer class="footer-nav">
+    <div class="footer-nav-container">
+      <a href="index.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏠</div>
+        <span>Home</span>
+      </a>
+      <a href="cart.html" class="footer-nav-item active">
+        <div class="footer-nav-icon">🛒</div>
+        <span>Cart</span>
+        <div class="cart-badge" id="footerCartCount">0</div>
+      </a>
+      <a href="customer.html" class="footer-nav-item">
+        <div class="footer-nav-icon">👤</div>
+        <span>Profile</span>
+      </a>
+      <a href="vendor-login.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏪</div>
+        <span>Sell</span>
+      </a>
+    </div>
+  </footer>
+</body>
+</html>

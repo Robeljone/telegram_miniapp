@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>Dashboard</h1>
+        <p>Manage products, view your listings, and add new inventory from one central place.</p>
+      </div>
+      <button class="secondary button" onclick="toggleTheme()" id="themeToggleBtn">Toggle Theme</button>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-block">
+        <span>Welcome back</span>
+        <strong id="userName">Loading…</strong>
+      </div>
+      <div class="status-block">
+        <span>Total products</span>
+        <strong id="productCount">0</strong>
+      </div>
+      <div class="status-block">
+        <span>Quick action</span>
+        <a class="button primary" href="create-product.html">Add product</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;">Your Products</h2>
+      <div id="products" class="product-list"></div>
+      <p class="footer-note">Tap a product to edit it in the next update. For now, you can add and view listings instantly.</p>
+    </div>
+  </div>
+
+  <script>
+    const theme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+
+    let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+    function updateCartBadge() {
+      const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const footerBadge = document.getElementById('footerCartCount');
+      if (footerBadge) {
+        if (totalItems > 0) {
+          footerBadge.textContent = totalItems;
+          footerBadge.classList.add('show');
+        } else {
+          footerBadge.classList.remove('show');
+        }
+      }
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    }
+
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!user) {
+      window.location.href = 'index.html';
+    }
+
+    document.getElementById('userName').textContent = user?.first_name || 'Telegram user';
+
+    fetch('http://localhost:3000/api/products')
+      .then(res => res.json())
+      .then(products => {
+        const container = document.getElementById('products');
+        document.getElementById('productCount').textContent = products.length;
+
+        if (!products.length) {
+          container.innerHTML = '<p style="margin:0;color:var(--muted);">No products yet. Click Add product to create your first listing.</p>';
+          return;
+        }
+
+        container.innerHTML = products.map(p => `
+          <div class="product-card">
+            <div style="display:flex; justify-content:space-between; gap:12px; align-items:flex-start;">
+              <div>
+                <h3>${p.title}</h3>
+                <p>${p.description || 'No description provided.'}</p>
+              </div>
+              <div class="product-tag">$${Number(p.price).toFixed(2)}</div>
+            </div>
+            <div class="product-meta">
+              <span>ID: ${p.id || p._id || 'N/A'}</span>
+              <span>${new Date(p.created_at || p.createdAt || Date.now()).toLocaleDateString()}</span>
+            </div>
+          </div>
+        `).join('');
+      })
+      .catch(() => {
+        document.getElementById('products').innerHTML = '<p style="margin:0;color:var(--danger);">Failed to load products. Please check your backend connection.</p>';
+      });
+
+    updateCartBadge();
+  </script>
+
+  <!-- Footer Navigation -->
+  <footer class="footer-nav">
+    <div class="footer-nav-container">
+      <a href="index.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏠</div>
+        <span>Home</span>
+      </a>
+      <a href="cart.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🛒</div>
+        <span>Cart</span>
+        <div class="cart-badge" id="footerCartCount">0</div>
+      </a>
+      <a href="customer.html" class="footer-nav-item">
+        <div class="footer-nav-icon">👤</div>
+        <span>Profile</span>
+      </a>
+      <a href="dashboard.html" class="footer-nav-item active">
+        <div class="footer-nav-icon">🏪</div>
+        <span>Sell</span>
+      </a>
+    </div>
+  </footer>
+</body>
+</html>

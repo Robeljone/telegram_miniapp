@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vendor Login</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>Vendor Login</h1>
+        <p>Access your vendor dashboard to manage products and orders.</p>
+      </div>
+      <button class="secondary button" onclick="toggleTheme()">Toggle Theme</button>
+    </div>
+
+    <div class="card">
+      <div class="form-grid">
+        <div class="input-group">
+          <label for="email">Email address</label>
+          <input id="email" type="email" placeholder="vendor@example.com">
+        </div>
+        <div class="input-group">
+          <label for="password">Password</label>
+          <input id="password" type="password" placeholder="Enter your password">
+        </div>
+      </div>
+
+      <div style="margin-top: 24px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+        <p class="alert" style="margin:0; flex:1 1 320px;">Enter your credentials to log in as a vendor.</p>
+        <button class="primary" onclick="loginVendor()">Login</button>
+      </div>
+
+      <div style="margin-top:16px; text-align:center;">
+        <a href="vendor-registration.html" style="color:var(--accent);">New vendor? Register here</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const theme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+
+    let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+    function updateCartBadge() {
+      const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const footerBadge = document.getElementById('footerCartCount');
+      if (footerBadge) {
+        if (totalItems > 0) {
+          footerBadge.textContent = totalItems;
+          footerBadge.classList.add('show');
+        } else {
+          footerBadge.classList.remove('show');
+        }
+      }
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    }
+
+    function loginVendor() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if (!email || !password) {
+        alert('Please enter both email and password.');
+        return;
+      }
+
+      fetch('http://localhost:3000/api/auth/vendor-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.error) {
+          alert(data.error);
+        } else {
+          localStorage.setItem('vendor', JSON.stringify(data));
+          alert('Login successful. Redirecting to dashboard.');
+          window.location.href = 'dashboard.html';
+        }
+      })
+      .catch(() => alert('Login failed. Please try again.'));
+    }
+
+    updateCartBadge();
+  </script>
+
+  <!-- Footer Navigation -->
+  <footer class="footer-nav">
+    <div class="footer-nav-container">
+      <a href="index.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏠</div>
+        <span>Home</span>
+      </a>
+      <a href="cart.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🛒</div>
+        <span>Cart</span>
+        <div class="cart-badge" id="footerCartCount">0</div>
+      </a>
+      <a href="customer.html" class="footer-nav-item">
+        <div class="footer-nav-icon">👤</div>
+        <span>Profile</span>
+      </a>
+      <a href="vendor-login.html" class="footer-nav-item active">
+        <div class="footer-nav-icon">🏪</div>
+        <span>Sell</span>
+      </a>
+    </div>
+  </footer>
+</body>
+</html>

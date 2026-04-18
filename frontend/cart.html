@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopping Cart</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>Shopping Cart</h1>
+        <p>Review your selected items before checkout.</p>
+      </div>
+      <button class="secondary button" onclick="window.location.href='index.html'">Continue Shopping</button>
+    </div>
+
+    <div class="card">
+      <div id="cartItems">
+        <!-- Cart items will be loaded here -->
+      </div>
+      <div id="cartSummary" style="margin-top:24px; padding-top:24px; border-top:1px solid var(--border);">
+        <!-- Summary will be shown here -->
+      </div>
+      <div style="margin-top:24px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+        <p class="alert" style="margin:0; flex:1 1 320px;">Ready to checkout? Proceed to payment.</p>
+        <button class="primary" onclick="checkoutCart()">Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const theme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+
+    let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+    function updateCartBadge() {
+      const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const footerBadge = document.getElementById('footerCartCount');
+      if (totalItems > 0) {
+        footerBadge.textContent = totalItems;
+        footerBadge.classList.add('show');
+      } else {
+        footerBadge.classList.remove('show');
+      }
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cartItems');
+      const summary = document.getElementById('cartSummary');
+
+      if (!cart.length) {
+        container.innerHTML = '<p style="margin:0;color:var(--muted);">Your cart is empty. <a href="index.html">Start shopping</a></p>';
+        summary.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = cart.map((item, index) => `
+        <div class="product-card" style="margin:0;">
+          <div style="display:flex; justify-content:space-between; gap:16px; align-items:flex-start;">
+            <div style="flex:1;">
+              <h3>${item.title}</h3>
+              <p>${item.description || 'No description.'}</p>
+              <div style="display:flex; align-items:center; gap:12px; margin-top:12px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <button class="secondary" style="padding:4px 8px; font-size:0.8rem;" onclick="updateQuantity(${index}, ${item.quantity - 1})">-</button>
+                  <span style="min-width:30px; text-align:center;">${item.quantity}</span>
+                  <button class="secondary" style="padding:4px 8px; font-size:0.8rem;" onclick="updateQuantity(${index}, ${item.quantity + 1})">+</button>
+                </div>
+                <span style="color:var(--muted); font-size:0.9rem;">$${Number(item.price).toFixed(2)} each</span>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
+              <div class="product-tag">$${(Number(item.price) * item.quantity).toFixed(2)}</div>
+              <button class="secondary" style="padding:8px 12px; font-size:0.9rem;" onclick="removeFromCart(${index})">Remove</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const total = cart.reduce((sum, item) => sum + (Number(item.price) * item.quantity), 0);
+      const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+      summary.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>Total: $${total.toFixed(2)}</strong>
+          <span>${totalItems} item${totalItems > 1 ? 's' : ''}</span>
+        </div>
+      `;
+    }
+
+    function updateQuantity(index, newQuantity) {
+      if (newQuantity <= 0) {
+        removeFromCart(index);
+        return;
+      }
+      cart[index].quantity = newQuantity;
+      localStorage.setItem('cart', JSON.stringify(cart));
+      renderCart();
+      updateCartBadge();
+    }
+
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      localStorage.setItem('cart', JSON.stringify(cart));
+      renderCart();
+      updateCartBadge();
+    }
+
+    function checkoutCart() {
+      if (!cart.length) {
+        alert('Your cart is empty.');
+        return;
+      }
+      window.location.href = 'checkout.html';
+    }
+
+    renderCart();
+    updateCartBadge();
+  </script>
+
+  <!-- Footer Navigation -->
+  <footer class="footer-nav">
+    <div class="footer-nav-container">
+      <a href="index.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏠</div>
+        <span>Home</span>
+      </a>
+      <a href="cart.html" class="footer-nav-item active">
+        <div class="footer-nav-icon">🛒</div>
+        <span>Cart</span>
+        <div class="cart-badge" id="footerCartCount">0</div>
+      </a>
+      <a href="customer.html" class="footer-nav-item">
+        <div class="footer-nav-icon">👤</div>
+        <span>Profile</span>
+      </a>
+      <a href="vendor-login.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏪</div>
+        <span>Sell</span>
+      </a>
+    </div>
+  </footer>
+</body>
+</html>

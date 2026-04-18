@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telegram Login</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-logo">TG</div>
+        <div>
+          <div style="font-weight:700;">Telegram Mini App</div>
+          <div style="color:var(--muted);font-size:0.95rem;">Secure login with Telegram and quick product management.</div>
+        </div>
+      </div>
+      <button class="secondary button" onclick="window.location.href='index.html'">Back to Catalog</button>
+    </div>
+
+    <div class="card" style="text-align:center; padding: 40px 32px;">
+      <h1 style="margin:0; font-size:2.2rem;">Welcome back</h1>
+      <p class="alert" style="margin:16px auto 26px; max-width:600px;">Authenticating you with Telegram now. You will land on your dashboard shortly.</p>
+      <button class="primary">Authenticating…</button>
+    </div>
+  </div>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    const theme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+
+    let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+    function updateCartBadge() {
+      const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const footerBadge = document.getElementById('footerCartCount');
+      if (footerBadge) {
+        if (totalItems > 0) {
+          footerBadge.textContent = totalItems;
+          footerBadge.classList.add('show');
+        } else {
+          footerBadge.classList.remove('show');
+        }
+      }
+    }
+
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    const user = tg.initDataUnsafe;
+
+    fetch('http://localhost:3000/api/auth/telegram', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(user)
+    })
+    .then(res => res.json())
+    .then(data => {
+      localStorage.setItem('user', JSON.stringify(data));
+      window.location.href = 'dashboard.html';
+    })
+    .catch(() => {
+      document.querySelector('.alert').textContent = 'Unable to authenticate. Please try again later.';
+    });
+
+    updateCartBadge();
+  </script>
+
+  <!-- Footer Navigation -->
+  <footer class="footer-nav">
+    <div class="footer-nav-container">
+      <a href="index.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏠</div>
+        <span>Home</span>
+      </a>
+      <a href="cart.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🛒</div>
+        <span>Cart</span>
+        <div class="cart-badge" id="footerCartCount">0</div>
+      </a>
+      <a href="customer.html" class="footer-nav-item active">
+        <div class="footer-nav-icon">👤</div>
+        <span>Profile</span>
+      </a>
+      <a href="vendor-login.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏪</div>
+        <span>Sell</span>
+      </a>
+    </div>
+  </footer>
+</body>
+</html>

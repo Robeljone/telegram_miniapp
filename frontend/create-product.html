@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Product</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>Add New Product</h1>
+        <p>Fill in the details below to publish a new product to your store dashboard.</p>
+      </div>
+      <button class="secondary button" onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+    </div>
+
+    <div class="card">
+      <div class="form-grid">
+        <div class="input-group">
+          <label for="title">Product title</label>
+          <input id="title" placeholder="Enter product name" autocomplete="off">
+        </div>
+
+        <div class="input-group">
+          <label for="price">Price</label>
+          <input id="price" type="number" min="0" step="0.01" placeholder="Enter price" autocomplete="off">
+        </div>
+
+        <div class="input-group">
+          <label for="desc">Description</label>
+          <textarea id="desc" placeholder="Write a short product description"></textarea>
+        </div>
+
+        <div class="input-group">
+          <label for="category">Category</label>
+          <select id="category">
+            <option value="general">General</option>
+            <option value="tech">Tech</option>
+            <option value="fashion">Fashion</option>
+            <option value="home">Home</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;">
+        <p class="alert" style="margin:0; flex:1 1 320px;">When you submit, the product will appear on your dashboard list immediately.</p>
+        <button id="submitBtn" class="primary">Create Product</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const theme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+
+    let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+    function updateCartBadge() {
+      const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const footerBadge = document.getElementById('footerCartCount');
+      if (footerBadge) {
+        if (totalItems > 0) {
+          footerBadge.textContent = totalItems;
+          footerBadge.classList.add('show');
+        } else {
+          footerBadge.classList.remove('show');
+        }
+      }
+    }
+
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!user) {
+      window.location.href = 'index.html';
+    }
+
+    document.getElementById('submitBtn').addEventListener('click', () => {
+      const title = document.getElementById('title').value.trim();
+      const price = document.getElementById('price').value.trim();
+      const description = document.getElementById('desc').value.trim();
+      const category = document.getElementById('category').value;
+
+      if (!title || !price || !description) {
+        alert('Please complete all required fields.');
+        return;
+      }
+
+      fetch('http://localhost:3000/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: user.id,
+          title,
+          description,
+          price,
+          category
+        })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error('Save failed');
+        return res.json();
+      })
+      .then(() => {
+        alert('Product created successfully.');
+        window.location.href = 'dashboard.html';
+      })
+      .catch(() => alert('Unable to create product. Please try again.'));
+    });
+
+    updateCartBadge();
+  </script>
+
+  <!-- Footer Navigation -->
+  <footer class="footer-nav">
+    <div class="footer-nav-container">
+      <a href="index.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏠</div>
+        <span>Home</span>
+      </a>
+      <a href="cart.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🛒</div>
+        <span>Cart</span>
+        <div class="cart-badge" id="footerCartCount">0</div>
+      </a>
+      <a href="customer.html" class="footer-nav-item">
+        <div class="footer-nav-icon">👤</div>
+        <span>Profile</span>
+      </a>
+      <a href="dashboard.html" class="footer-nav-item active">
+        <div class="footer-nav-icon">🏪</div>
+        <span>Sell</span>
+      </a>
+    </div>
+  </footer>
+</body>
+</html>

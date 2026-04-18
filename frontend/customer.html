@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Page</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>Customer Hub</h1>
+        <p>Shop new arrivals, browse categories, and discover top vendors.</p>
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <button class="secondary button" onclick="toggleTheme()">Toggle Theme</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px;">
+        <div>
+          <h2 style="margin:0 0 10px;">Recommended for you</h2>
+          <p style="margin:0; color:var(--muted);">Hand-picked products from trusted vendors, fresh every day.</p>
+        </div>
+        <button class="primary" onclick="window.location.href='product-list.html'">View catalog</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="product-card">
+        <h3>Daily essentials</h3>
+        <p>Everything you need for work, home, and travel in one place.</p>
+        <div class="product-meta">
+          <span>Starting at $9</span>
+          <span>Fast shipping</span>
+        </div>
+      </div>
+      <div class="product-card">
+        <h3>Best vendor picks</h3>
+        <p>Explore popular sellers offering rating-backed quality and support.</p>
+        <div class="product-meta">
+          <span>5 vendors</span>
+          <span>Verified listings</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-list">
+      <div class="product-card">
+        <div style="display:flex; justify-content:space-between; gap:16px; align-items:flex-start;">
+          <div>
+            <h3>Organic skincare kit</h3>
+            <p>Gentle formulas for daily care, crafted by eco-conscious vendors.</p>
+          </div>
+          <div class="product-tag">$49</div>
+        </div>
+        <div class="product-meta">
+          <span>In stock</span>
+          <span>Vendor: GreenGlow</span>
+        </div>
+      </div>
+
+      <div class="product-card">
+        <div style="display:flex; justify-content:space-between; gap:16px; align-items:flex-start;">
+          <div>
+            <h3>Travel companion kit</h3>
+            <p>Compact essentials for the modern traveler, simplified and stylish.</p>
+          </div>
+          <div class="product-tag">$64</div>
+        </div>
+        <div class="product-meta">
+          <span>Free returns</span>
+          <span>Vendor: Voyager</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const theme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+
+    let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+    function updateCartBadge() {
+      const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const footerBadge = document.getElementById('footerCartCount');
+      if (footerBadge) {
+        if (totalItems > 0) {
+          footerBadge.textContent = totalItems;
+          footerBadge.classList.add('show');
+        } else {
+          footerBadge.classList.remove('show');
+        }
+      }
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    }
+
+    updateCartBadge();
+  </script>
+
+  <!-- Footer Navigation -->
+  <footer class="footer-nav">
+    <div class="footer-nav-container">
+      <a href="index.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏠</div>
+        <span>Home</span>
+      </a>
+      <a href="cart.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🛒</div>
+        <span>Cart</span>
+        <div class="cart-badge" id="footerCartCount">0</div>
+      </a>
+      <a href="customer.html" class="footer-nav-item active">
+        <div class="footer-nav-icon">👤</div>
+        <span>Profile</span>
+      </a>
+      <a href="vendor-login.html" class="footer-nav-item">
+        <div class="footer-nav-icon">🏪</div>
+        <span>Sell</span>
+      </a>
+    </div>
+  </footer>
+</body>
+</html>
